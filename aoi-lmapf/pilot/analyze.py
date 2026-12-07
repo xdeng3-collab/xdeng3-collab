@@ -112,5 +112,54 @@ def main(which):
                        f"sense=3 {mp} p={p} GE(L=20) vs iid")
 
 
+def main2(which):
+    if "e4" in which:
+        print("## E4: is it burstiness, or just higher mean AoI?\n")
+        recs = load("e4")
+        metrics = ("throughput", "mean_aoi_near", "stale_near_frac", "mutual_stale_near_frac")
+        for mp in ("random", "warehouse"):
+            print(f"### map = {mp}\n")
+            sub = [r for r in recs if r["config"]["map"] == mp]
+            table(sub, lambda c: (f"{c['loss']:>4} p={c['p']:.1f}" +
+                                  (f" L={c['burst']:.0f}" if c["loss"] == "ge" else "")), metrics)
+        # Pooled per-run regressions of throughput on candidate staleness statistics.
+        print("Per-map linear fits over all E4 runs (R^2 of throughput ~ a + b*x):\n")
+        for mp in ("random", "warehouse"):
+            sub = [r["result"] for r in recs if r["config"]["map"] == mp]
+            y = np.array([r["throughput"] for r in sub])
+            for x_name in ("mean_aoi_near", "stale_near_frac", "mutual_stale_near_frac"):
+                for tf, lab in ((lambda v: v, ""), (np.log1p, "log1p ")):
+                    x = tf(np.array([r[x_name] for r in sub]))
+                    r2 = np.corrcoef(x, y)[0, 1] ** 2
+                    print(f"- {mp}: {lab}{x_name}: R^2 = {r2:.2f}")
+            # Add a loss-type indicator: does burstiness explain residual variance at fixed AoI?
+            x = np.log1p(np.array([r["mean_aoi_near"] for r in sub]))
+            g = np.array([1.0 if c["config"]["loss"] == "ge" else 0.0 for c in recs
+                          if c["config"]["map"] == mp])
+            X = np.c_[np.ones_like(x), x, g]
+            beta, *_ = np.linalg.lstsq(X, y, rcond=None)
+            res = y - X @ beta
+            s2 = res @ res / (len(y) - 3)
+            se = np.sqrt(np.diag(s2 * np.linalg.inv(X.T @ X)))
+            print(f"- {mp}: throughput ~ log1p(AoI_near) + GE: GE coef = {beta[2]:+.3f} ± {1.96*se[2]:.3f} "
+                  f"(95% CI), AoI coef = {beta[1]:+.3f}")
+        print()
+    if "e5" in which:
+        print("## E5: AoI-gated planning (stale neighbours treated as obstacles)\n")
+        recs = load("e5")
+        base = load("e1") + load("e2")
+        for mp in ("random", "warehouse"):
+            print(f"### map = {mp}\n")
+            sub = [r for r in recs + base if r["config"]["map"] == mp and
+                   (r["config"]["policy"] == "all" and r["config"]["p"] in (0.1, 0.3)
+                    and r["config"]["burst"] in (20.0,) or r["config"]["policy"] == "all"
+                    and r["config"]["loss"] == "iid" and r["config"]["p"] in (0.1, 0.3)
+                    or r["config"]["policy"] == "aoi" and r["config"]["budget"] == 0.25)]
+            table(sub, lambda c: (f"{c['policy']:>3} {c['loss']:>4} p={c['p']:.1f} "
+                                  f"tau={c.get('stale_tau', 0)}"))
+
+
 if __name__ == "__main__":
-    main(sys.argv[1:] or ["e1", "e2", "e3"])
+    args = sys.argv[1:] or ["e1", "e2", "e3", "e4", "e5"]
+    main(args)
+    main2(args)
