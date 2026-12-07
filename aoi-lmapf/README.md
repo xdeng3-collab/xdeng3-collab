@@ -14,7 +14,7 @@ contribution**.
 | [`pilot/run_pilot.py`](pilot/run_pilot.py) | Experiment grid (E1–E4), run in parallel; raw output in `pilot/results/*.jsonl`. |
 | [`pilot/analyze.py`](pilot/analyze.py) | Mean ± 95% CI over seeds, plus paired comparisons. Output is in `pilot/results/summary.md`. |
 
-Reproduce (CPU only; about 15 minutes on 4 cores):
+Reproduce (CPU only; under half an hour on 4 cores):
 
 ```bash
 cd aoi-lmapf/pilot && python3 run_pilot.py && python3 analyze.py > results/summary.md
