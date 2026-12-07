@@ -11,7 +11,7 @@ contribution**.
 | [`01_literature_review.md`](01_literature_review.md) | Closest prior work, a gap matrix, and a resource audit (licenses, maintenance, install gotchas). |
 | [`02_novelty_feasibility.md`](02_novelty_feasibility.md) | Pilot results, the go/no-go call, revised research questions, and the next-phase plan. |
 | [`pilot/sim.py`](pilot/sim.py) | Self-contained pilot simulator: PIBT on beliefs, i.i.d. / Gilbert–Elliott links, per-tick budget. |
-| [`pilot/run_pilot.py`](pilot/run_pilot.py) | Experiment grid (E1–E4), run in parallel; raw output in `pilot/results/*.jsonl`. |
+| [`pilot/run_pilot.py`](pilot/run_pilot.py) | Experiment grid (E1–E5), run in parallel; raw output in `pilot/results/*.jsonl`. |
 | [`pilot/analyze.py`](pilot/analyze.py) | Mean ± 95% CI over seeds, plus paired comparisons. Output is in `pilot/results/summary.md`. |
 
 Reproduce (CPU only; under half an hour on 4 cores):
