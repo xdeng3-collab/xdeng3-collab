@@ -89,6 +89,8 @@ class Config:
     p: float = 0.0             # stationary per-packet loss probability
     burst: float = 10.0        # GE mean Bad-state duration in ticks
     risk_radius: int = 4
+    stale_tau: int = 0         # >0: plan around agents whose info is >= tau ticks old as
+                               # immovable obstacles (AoI-gated planning); 0 = off
     seed: int = 0
 
 
@@ -224,6 +226,8 @@ def run(cfg: Config) -> dict:
                 if heard[i, j]:
                     lgoal[j] = (int(bel_goal[i, j][0]), int(bel_goal[i, j][1]))
                     a_t = bel_asg[i, j]
+                    if cfg.stale_tau > 0 and t - bel_t[i, j] >= cfg.stale_tau:
+                        static.add(j)  # do not trust (or push) an agent we know is stale
                 else:  # sensed but never heard from: unknown intent, treat as an obstacle
                     lgoal[j], a_t = c, t
                     static.add(j)

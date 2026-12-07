@@ -3,6 +3,7 @@
 E1 (RQ1): every agent broadcasts every tick; vary loss model and stationary loss p.
 E2 (RQ4): only a fraction of agents may transmit per tick; compare who-transmits policies.
 E3 (sensitivity): E1 core cells with a larger sensing radius.
+E5: AoI-gated planning (stale neighbours treated as obstacles).
 E4 (RQ2): high-p i.i.d. loss, so i.i.d. and GE can be compared at equal mean AoI.
 """
 from __future__ import annotations
@@ -54,12 +55,24 @@ def e4():
                 yield Config(map=mp, seed=s, policy="all", loss="ge", p=p, burst=b)
 
 
+def e5():
+    """AoI-gated planning: treat stale neighbours as obstacles. Same loss cells as E1/E4."""
+    for mp, s in itertools.product(MAPS, SEEDS):
+        for tau in (1, 2, 4):
+            for p in (0.1, 0.3):
+                yield Config(map=mp, seed=s, policy="all", loss="iid", p=p, stale_tau=tau)
+                yield Config(map=mp, seed=s, policy="all", loss="ge", p=p, burst=20.0, stale_tau=tau)
+            yield Config(map=mp, seed=s, policy="aoi", budget=0.25, stale_tau=tau)
+            yield Config(map=mp, seed=s, policy="aoi", budget=0.25, loss="ge", p=0.3, burst=10.0,
+                         stale_tau=tau)
+
+
 def job(cfg: Config):
     return {"config": asdict(cfg), "result": run(cfg)}
 
 
 if __name__ == "__main__":
-    which = sys.argv[1:] or ["e1", "e2", "e3", "e4"]
+    which = sys.argv[1:] or ["e1", "e2", "e3", "e4", "e5"]
     os.makedirs("results", exist_ok=True)
     with Pool(os.cpu_count()) as pool:
         for name in which:
